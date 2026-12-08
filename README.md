@@ -9,7 +9,7 @@ Predicting auto insurance claims on the Kaggle dataset
 Porto Seguro, a Brazilian insurer, wants to know which drivers will file a claim in the next year.
 The task is a binary classification: for every driver, estimate the probability of a claim (`target = 1`).
 What counts is how well the drivers are **ranked** by their risk, so the metric is the ROC AUC,
-or the normalized Gini coefficient used by the competition (Gini = 2 · AUC − 1).
+or the normalized Gini coefficient used by the competition.
 
 The data are hard: 595,212 drivers, 57 anonymized features and only 3.6 % claims.
 
