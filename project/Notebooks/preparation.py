@@ -1,11 +1,7 @@
-"""Final data preparation of 02_preparation.ipynb (decisions of section 5, scored together in 5.9).
+"""Final data preparation of 02_preparation.ipynb (5.9), imported by 02, 03 and 04.
 
-Used by 02_preparation, 03_models and 04_evaluation, so that every notebook uses exactly the same
-preparation (stable, reused code in one .py module).
-
-- The fixed recoding learns nothing from the data, so it is a plain function.
-- Everything that is learned from the data (medians, means and standard deviations, categories)
-  is inside the preprocessors, so it is refitted in every cross-validation fold.
+recode() learns nothing from the data. Everything that is learned (medians, scaling, categories)
+is inside the preprocessors, so it is refitted in every cross-validation fold.
 """
 import numpy as np
 from sklearn.compose import ColumnTransformer

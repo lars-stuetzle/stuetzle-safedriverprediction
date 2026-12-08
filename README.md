@@ -53,7 +53,6 @@ stuetzle-safedriverprediction/
 ├── project/              software and results (see project/README.md)
 │   ├── README.md         installation, data download and how to run
 │   ├── requirements.txt
-│   ├── run_all.py        runs the four notebooks in order
 │   ├── Notebooks/        01-04 as .ipynb and .pdf, preparation.py
 │   └── results/          decision and trained final model of 03, test results of 04
 └── doc/                  presentation (LaTeX beamer source and PDF)
