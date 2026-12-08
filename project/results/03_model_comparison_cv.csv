@@ -1,0 +1,9 @@
+model,auc_mean,auc_std,gini,best_params
+LightGBM,0.6420538358758433,0.004047778331462662,0.2841076717516866,"{'model__class_weight': None, 'model__colsample_bytree': 0.35, 'model__learning_rate': np.float64(0.006343144087990308), 'model__min_child_samples': 1000, 'model__n_estimators': 2000, 'model__num_leaves': 31, 'model__subsample': 1.0}"
+HistGradientBoosting,0.64003531942607,0.003194180713487287,0.2800706388521399,"{'model__class_weight': 'balanced', 'model__learning_rate': np.float64(0.06895443757896232), 'model__max_leaf_nodes': 15, 'model__min_samples_leaf': 5000}"
+Random forest,0.6348076900075461,0.004105148623398128,0.2696153800150922,"{'model__class_weight': None, 'model__max_features': 0.3, 'model__min_samples_leaf': 200}"
+MLP,0.6295222539085283,0.00467414931419976,0.2590445078170567,"{'model__activation': 'relu', 'model__alpha': np.float64(0.0012563152773938662), 'model__hidden_layer_sizes': (200, 100), 'model__learning_rate_init': 0.01}"
+Logistic regression,0.6295150832285217,0.0022683551968969884,0.25903016645704335,"{'model__C': 0.01, 'model__class_weight': 'balanced'}"
+Decision tree,0.6118594374398376,0.004343571595227783,0.22371887487967523,"{'model__class_weight': 'balanced', 'model__criterion': 'gini', 'model__max_depth': 8, 'model__min_samples_leaf': 2000}"
+Naive Bayes,0.609026896524603,0.002930536376440401,0.2180537930492059,{}
+Dummy (prior),0.5,0.0,0.0,

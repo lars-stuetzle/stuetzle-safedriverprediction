@@ -1,0 +1,15 @@
+{
+  "model": "LightGBM",
+  "best_params": {
+    "model__class_weight": null,
+    "model__colsample_bytree": 0.35,
+    "model__learning_rate": 0.006343144087990308,
+    "model__min_child_samples": 1000,
+    "model__n_estimators": 2000,
+    "model__num_leaves": 31,
+    "model__subsample": 1.0
+  },
+  "threshold": 0.057173326500431644,
+  "cv_auc_mean": 0.6420538358758433,
+  "cv_auc_std": 0.004047778331462662
+}

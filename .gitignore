@@ -221,3 +221,16 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project specific
+# Kaggle data: not redistributable, download it as described in project/README.md
+project/Data/
+# Fitted pipeline: recreated by 03_models.ipynb (section 7)
+*.joblib
+# LaTeX build files (the slides are compiled on Overleaf)
+*.aux
+*.nav
+*.out
+*.snm
+*.toc
+*.synctex.gz
