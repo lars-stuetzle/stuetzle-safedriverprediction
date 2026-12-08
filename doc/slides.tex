@@ -1,0 +1,747 @@
+\documentclass[11pt,aspectratio=169]{beamer}
+
+\usetheme{Madrid}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,decorations.pathreplacing}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+\definecolor{mainc}{RGB}{0,96,122}     % petrol
+\definecolor{accentc}{RGB}{214,110,20} % orange
+
+\setbeamercolor*{palette primary}{fg=black,bg=mainc!18!white}
+\setbeamercolor*{palette secondary}{fg=white,bg=mainc!65!white}
+\setbeamercolor*{palette tertiary}{fg=white,bg=mainc}
+\setbeamercolor*{palette quaternary}{fg=white,bg=mainc!80!black}
+\setbeamercolor{structure}{fg=mainc}
+\setbeamercolor{titlelike}{fg=mainc}
+\setbeamercolor{frametitle}{fg=mainc,bg=gray!10!white}
+\setbeamercolor{title}{fg=mainc,bg=gray!5!white}
+\setbeamercolor{subtitle}{fg=mainc}
+\setbeamercolor{item}{fg=mainc}
+\setbeamercolor{alerted text}{fg=accentc!85!black}
+\setbeamercolor{block title}{fg=white,bg=mainc}
+\setbeamercolor{block body}{fg=black,bg=mainc!7!white}
+\setbeamertemplate{navigation symbols}{}
+
+% Bar at the top with all sections; the current one is highlighted
+\setbeamertemplate{headline}{%
+  \leavevmode%
+  \usebeamerfont{headline}%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.25ex,dp=1ex]{section in head/foot}%
+    \insertsectionnavigationhorizontal{\paperwidth}{}{}%
+  \end{beamercolorbox}%
+  \vskip0pt%
+}
+
+\newcommand{\feat}[1]{\texttt{#1}}
+
+% Common style of all plots
+\pgfplotsset{
+  slide/.style={
+    axis x line*=bottom, axis y line*=left,
+    axis line style={black!60}, tick style={black!60}, tick align=outside,
+    tick label style={font=\scriptsize}, label style={font=\footnotesize},
+    title style={font=\footnotesize, yshift=-1mm},
+    ymajorgrids, grid style={black!12},
+    legend style={draw=none, fill=none, font=\scriptsize},
+    legend cell align=left,
+    /pgf/number format/1000 sep={,},
+  },
+  % Square legend symbols for bar charts
+  bar legend/.style={legend image code/.code={\fill[##1] (0cm,-0.08cm) rectangle (0.22cm,0.08cm);}},
+}
+
+\title[Porto Seguro Safe Driver Prediction]{Porto Seguro Safe Driver Prediction}
+\subtitle{Ranking drivers by their claim risk}
+\author[Lars Stützle]{Lars Stützle}
+\institute[]{B3155 Project Work in Machine Learning and Data Mining\\
+  University of Bologna}
+\date[11 December 2026]{11 December 2026}
+
+\begin{document}
+
+% ---------------------------------------------------------------------------
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ===========================================================================
+\section{Problem}
+% ===========================================================================
+
+\begin{frame}{Porto Seguro: predicting insurance claims}
+  \begin{itemize}
+    \item Kaggle competition (2017) by \alert{Porto Seguro}, a large Brazilian car insurer
+    \item Task: probability that a driver files a \alert{claim within the next year}
+    \begin{itemize}
+      \item basis for a premium that reflects the individual risk
+    \end{itemize}
+    \item Data: \feat{train.csv}, \alert{595,212 drivers}, 57 anonymized features
+    \begin{itemize}
+      \item \feat{target} = 1 for a claim: only \alert{3.6\,\%} of the drivers
+      \item $-1$ encodes a missing value
+    \end{itemize}
+  \end{itemize}
+  \vspace{1mm}
+  \begin{center}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{rrrrrcrr}
+      \toprule
+      \feat{id} & \feat{ps\_ind\_01} & \feat{ps\_ind\_02\_cat} & \feat{ps\_reg\_03} & \feat{ps\_car\_13} & \dots & \feat{ps\_calc\_20\_bin} & \feat{target} \\
+      \midrule
+      7  & 2 & 2 & 0.718 & 0.884 & \dots & 1 & 0 \\
+      13 & 5 & 4 & $-1$  & 0.642 & \dots & 0 & 0 \\
+      28 & 1 & 1 & 2.317 & 1.458 & \dots & 0 & \alert{1} \\
+      \bottomrule
+    \end{tabular}
+
+    \smallskip
+    three rows of \feat{train.csv} (7 of 59 columns)
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Evaluation metric}
+  \begin{itemize}
+    \item Accuracy is misleading: predicting ``no claim'' for everybody gives 96.4\,\%
+    \item \alert{ROC AUC}: probability that a driver with a claim is ranked above a driver without
+    \begin{itemize}
+      \item 0.5: random order, 1: perfect ranking; no threshold needed
+      \item Kaggle's normalized Gini $= 2 \cdot \mathsf{AUC} - 1$
+    \end{itemize}
+  \end{itemize}
+  \vspace{1mm}
+  \begin{center}
+    \begin{tikzpicture}[font=\footnotesize,
+        drv/.style={draw=mainc, fill=mainc!10, rounded corners=2pt, minimum width=1.2cm, minimum height=0.65cm},
+        clm/.style={drv, draw=accentc, fill=accentc!30}]
+      \node[clm] (a) {A: 0.30};
+      \node[drv, right=2mm of a] (c) {C: 0.12};
+      \node[clm, right=2mm of c] (b) {B: 0.08};
+      \node[drv, right=2mm of b] (d) {D: 0.05};
+      \node[drv, right=2mm of d] (e) {E: 0.02};
+      \draw[-{Stealth[length=2mm]}, thick, mainc] ([yshift=2mm]a.north west) -- ([yshift=2mm]e.north east)
+        node[midway, above, font=\scriptsize, text=black] {sorted by predicted probability};
+      \node[right=5mm of e, align=left, font=\scriptsize] {orange: driver with a claim\\
+        6 pairs (claim, no claim), 5 in the right order\\
+        AUC $= 5/6 = 0.83$};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  \begin{block}{Research question}
+    Which model ranks new drivers best by their claim risk, and how useful is this ranking for the insurer?
+  \end{block}
+\end{frame}
+
+% ===========================================================================
+\section{Method}
+% ===========================================================================
+
+\begin{frame}{Methodology}
+  \begin{center}
+    \begin{tikzpicture}[font=\small]
+      \node[draw=mainc, fill=mainc!15, minimum width=10.4cm, minimum height=0.7cm] (train)
+        {training set (80\,\%): 476,169 drivers};
+      \node[draw=accentc, fill=accentc!20, minimum width=2.6cm, minimum height=0.7cm, right=0pt of train] (test)
+        {test set (20\,\%)};
+      \draw[decorate, decoration={brace, mirror, amplitude=4pt}, thick, mainc]
+        ([yshift=-3pt]train.south west) -- ([yshift=-3pt]train.south east)
+        node[midway, below=5pt, font=\footnotesize, text=black]
+        {notebooks 01--03: every decision by stratified 5-fold cross-validation (CV)};
+      \node[below=8pt of test, font=\footnotesize] {notebook 04 only};
+    \end{tikzpicture}
+
+    \vspace{3mm}
+    \begin{tikzpicture}[
+        nb/.style={draw=mainc, fill=mainc!7, rounded corners=2pt, text width=2.75cm, align=center,
+                   minimum height=1.05cm, font=\small},
+        arrow/.style={-{Stealth[length=2mm]}, thick, mainc}]
+      \node[nb] (eda) {\textbf{01 EDA}\\{\scriptsize data understanding}};
+      \node[nb, right=0.4cm of eda] (prep) {\textbf{02 Preparation}\\{\scriptsize data preparation}};
+      \node[nb, right=0.4cm of prep] (models) {\textbf{03 Models}\\{\scriptsize modelling}};
+      \node[nb, right=0.4cm of models] (eval) {\textbf{04 Evaluation}\\{\scriptsize evaluation}};
+      \draw[arrow] (eda) -- (prep);
+      \draw[arrow] (prep) -- (models);
+      \draw[arrow] (models) -- (eval);
+    \end{tikzpicture}
+
+  \end{center}
+  \begin{itemize}
+    \item Stratified 80/20 hold-out split (fixed seed), before any analysis
+    \item EDA, preparation, model and threshold: training set only, always the same 5 folds
+    \item Preprocessing inside a pipeline, refitted in every fold: \alert{no leakage}
+    \item Test set used \alert{once}, after the final model is saved
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\section{Data}
+% ===========================================================================
+
+\begin{frame}{Features}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.44\textwidth}
+      \centering
+      \setlength{\tabcolsep}{4pt}
+      \begin{tabular}{lrrr}
+        \toprule
+        group & binary & categorical & numeric \\
+        \midrule
+        \feat{ind}  & 11 & 3  & 4  \\
+        \feat{reg}  & 0  & 0  & 3  \\
+        \feat{car}  & 0  & 11 & 5  \\
+        \feat{calc} & 6  & 0  & 14 \\
+        \midrule
+        total       & 17 & 14 & 26 \\
+        \bottomrule
+      \end{tabular}
+
+      \smallskip
+      {\footnotesize group from the prefix, type from the suffix\\
+      (\feat{\_bin}, \feat{\_cat}, none: numeric or ordinal);\\
+      the meaning of the groups is not disclosed\par}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}
+        \item 12 features with missing values, up to 69\,\% (\feat{ps\_car\_03\_cat})
+        \item \feat{\_cat} codes have no order: treated as \alert{nominal}
+        \item \feat{ps\_ind\_14}: 98.9\,\% zeros, $r = 0.89$ with \feat{ps\_ind\_12\_bin}
+        \item Few strongly correlated pairs
+        \item No duplicate rows, no invalid values
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Missing values are informative}
+  \begin{center}
+    \small
+    \begin{tabular}{lrrr}
+      \toprule
+      feature & missing & claim rate if missing & if present \\
+      \midrule
+      \feat{ps\_ind\_04\_cat} & 62               & \alert{38.7\,\%} & 3.6\,\% \\
+      \feat{ps\_car\_01\_cat} & 84               & \alert{29.8\,\%} & 3.6\,\% \\
+      \feat{ps\_ind\_02\_cat} & 165              & \alert{18.2\,\%} & 3.6\,\% \\
+      \feat{ps\_car\_03\_cat} & 329,080 (69\,\%) & 3.3\,\%          & 4.5\,\% \\
+      \feat{ps\_reg\_03}      & 86,269 (18\,\%)  & 2.8\,\%          & 3.8\,\% \\
+      \feat{ps\_car\_14}      & 34,176 (7\,\%)   & 4.0\,\%          & 3.6\,\% \\
+      \bottomrule
+    \end{tabular}
+
+    \smallskip
+    {\footnotesize 6 of the 12 features with missing values, training set\par}
+  \end{center}
+  \begin{itemize}
+    \item \feat{ps\_ind\_04\_cat}: 24 claims among 62 drivers (about 2 expected)
+    \item Missingness can indicate a \alert{higher or a lower} risk
+    \item Handling
+    \begin{itemize}
+      \item categorical: $-1$ kept as a category of its own
+      \item numeric: median imputation plus a \alert{missing indicator}
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Univariate analysis}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[slide, width=8.4cm, height=5.6cm,
+            ybar, bar width=3pt, bar shift=0pt,
+            xmin=0, xmax=44, xtick=\empty,
+            ymin=0, ymax=0.08, ytick={0,0.02,0.04,0.06,0.08}, scaled y ticks=false,
+            yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2},
+            title={AUC of each feature on its own},
+            xlabel={43 binary and numeric features, sorted},
+            ylabel={$|\mathsf{AUC} - 0.5|$},
+            legend pos=north east,
+            bar legend]
+          \addplot[fill=mainc, draw=none] coordinates {(1,0.0759) (2,0.0551) (3,0.0512) (4,0.0501) (5,0.0444)
+            (6,0.0428) (7,0.0387) (8,0.0358) (9,0.0345) (10,0.0328) (11,0.0323) (12,0.0278) (13,0.0133)
+            (14,0.0128) (15,0.0119) (16,0.0071) (18,0.0036) (22,0.0022) (23,0.0021) (24,0.0021) (39,0.0002)
+            (40,0.0002) (43,0.0001)};
+          \addlegendentry{other (23)}
+          \addplot[fill=accentc, draw=none] coordinates {(17,0.0038) (19,0.0033) (20,0.0031) (21,0.0028)
+            (25,0.0020) (26,0.0018) (27,0.0016) (28,0.0016) (29,0.0015) (30,0.0015) (31,0.0013) (32,0.0012)
+            (33,0.0007) (34,0.0006) (35,0.0005) (36,0.0005) (37,0.0004) (38,0.0004) (41,0.0002) (42,0.0002)};
+          \addlegendentry{\feat{calc} (20)}
+          \node[anchor=west, font=\scriptsize] at (axis cs:2,0.0759) {\feat{ps\_car\_13}: 0.576};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}
+        \item Best: \feat{ps\_car\_13}, AUC 0.576
+        \item \feat{calc}: all within 0.004 of 0.5\\
+              (others: median 0.028)
+        \begin{itemize}
+          \item flat claim rates
+          \item synthetic-looking distributions
+          \item likely \alert{noise}
+        \end{itemize}
+        \item Every feature is weak alone:\\
+              the model has to \alert{combine} them
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Monotonic and non-monotonic effects}
+  \begin{columns}[t,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[slide, width=7.4cm, height=4.6cm,
+            xmin=0.5, xmax=10.5, xtick={1,...,10}, ymin=2, ymax=6.5, ytick={2,3,4,5,6},
+            title={\feat{ps\_car\_13}: monotonic},
+            xlabel={decile of \feat{ps\_car\_13}}, ylabel={claim rate (\%)}]
+          \addplot[mainc, thick, mark=*, mark size=1.6pt] coordinates {(1,2.35) (2,2.76) (3,3.04) (4,3.15)
+            (5,3.27) (6,3.46) (7,3.88) (8,4.11) (9,4.59) (10,5.84)};
+          \addplot[black!50, dashed] coordinates {(0.5,3.645) (10.5,3.645)};
+          \node[anchor=south west, font=\scriptsize, text=black!60] at (axis cs:0.6,3.645) {average 3.6\,\%};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[slide, width=7.4cm, height=4.6cm,
+            xmin=-0.5, xmax=11.5, xtick={0,...,11}, ymin=2, ymax=6.5, ytick={2,3,4,5,6},
+            title={\feat{ps\_ind\_03}: U-shaped},
+            xlabel={value of \feat{ps\_ind\_03}}, ylabel={claim rate (\%)}]
+          \addplot[mainc, thick, mark=*, mark size=1.6pt] coordinates {(0,6.22) (1,3.70) (2,3.07) (3,3.01)
+            (4,3.29) (5,3.87) (6,4.18) (7,4.09) (8,3.93) (9,3.44) (10,4.00) (11,4.29)};
+          \addplot[black!50, dashed] coordinates {(-0.5,3.645) (11.5,3.645)};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  \begin{itemize}
+    \item Logistic regression: one coefficient per feature, so only \alert{monotonic} effects
+    \item Trees: several splits on the same feature, so \alert{any shape}
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\section{Preparation}
+% ===========================================================================
+
+\begin{frame}{Preprocessing pipelines}
+  \begin{center}
+    \small
+    \begin{tabular}{lll}
+      \toprule
+                             & one-hot pipeline                      & tree pipeline \\
+      \midrule
+      used by                & logistic regression, Naive Bayes, MLP & tree, random forest, boosting \\
+      \midrule
+      features             & 35 of 57                              & 35 of 57 \\
+      missing numeric values & median + missing indicator            & median + missing indicator \\
+      2 skewed features      & $\log_{10}$                           & -- \\
+      scaling                & standardization                       & -- \\
+      categorical features   & one-hot, $-1$ as a category           & integer codes, $-1$ as a code \\
+      \midrule
+      columns                & 105                                   & 38 \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item Removed: 20 \feat{calc} features, \feat{ps\_car\_11\_cat} (104 categories), \feat{ps\_ind\_14}
+    \item All steps fitted inside each CV fold
+    \item No PCA: few correlated features, and trees split on single features
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Ablation study}
+  \small
+  One change at a time, compared fold by fold; both models with default hyperparameters
+  \begin{center}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{lrcrcl}
+      \toprule
+      & \multicolumn{2}{c}{logistic regression} & \multicolumn{2}{c}{HistGradientBoosting} & \\
+      \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+      change                                   & $\Delta$ AUC                & worse & $\Delta$ AUC         & worse & decision \\
+      \midrule
+      drop the 20 \feat{calc} features         & $+0.0003 \pm 0.0005$        & 1/5 & $+0.0007 \pm 0.0012$ & 2/5 & drop \\
+      drop the missing indicators              & $-0.0006 \pm 0.0006$        & 4/5 & $+0.0008 \pm 0.0010$ & 1/5 & keep \\
+      impute $-1$ in categorical features      & \alert{$-0.0026 \pm 0.0007$} & \alert{5/5} & $-0.0003 \pm 0.0018$ & 4/5 & keep $-1$ \\
+      drop \feat{ps\_car\_11\_cat}             & $-0.0003 \pm 0.0011$        & 2/5 & $+0.0011 \pm 0.0015$ & 1/5 & drop \\
+      $\log_{10}$ of 2 skewed features         & $+0.0004 \pm 0.0003$        & 1/5 & \multicolumn{2}{c}{not applicable} & apply \\
+      drop \feat{ps\_ind\_14}                  & $+0.0001 \pm 0.0002$        & 2/5 & $+0.0007 \pm 0.0010$ & 0/5 & drop \\
+      \midrule
+      all decisions: 57 $\rightarrow$ \alert{35 features} & $+0.0004 \pm 0.0010$ & 2/5 & $+0.0014 \pm 0.0013$ & 0/5 & final \\
+      \bottomrule
+    \end{tabular}
+
+    \smallskip
+    $\Delta$ AUC: mean $\pm$ std of the 5 paired fold differences; worse: folds with a lower AUC
+  \end{center}
+  \begin{itemize}
+    \item Decision rule: an effect counts if it exceeds its std and has the same sign in (almost) all folds;
+          otherwise the \alert{simpler} pipeline
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+\section{Models}
+% ===========================================================================
+
+\begin{frame}{Candidate models and hyperparameter search}
+  \begin{center}
+    \footnotesize
+    \begin{tabular}{ll>{\raggedright\arraybackslash}p{8.5cm}}
+      \toprule
+      model & search & tuned hyperparameters \\
+      \midrule
+      Naive Bayes (Gaussian) & --          & -- \\
+      Logistic regression    & grid, 16    & regularization strength $C$, class weights \\
+      Decision tree          & grid, 60    & depth, minimum leaf size, split criterion, class weights \\
+      Random forest          & grid, 18    & features per split, minimum leaf size, class weights \\
+      HistGradientBoosting   & random, 30  & learning rate, leaves per tree, minimum leaf size, class weights \\
+      LightGBM               & random, 30  & number of trees, learning rate, leaves per tree, minimum leaf size,
+                                             share of features and rows per tree, class weights \\
+      MLP                    & random, 8   & hidden layers, activation, L2 penalty, learning rate \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item Same 5 folds and the same score (ROC AUC) for every model
+    \item Class imbalance: class weights tuned as a hyperparameter, no resampling
+    \item Not used: kNN, kernel SVM (too slow on 476k rows), AdaBoost (sensitive to label noise)
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Model selection}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.6\textwidth}
+      \centering
+      \small
+      \setlength{\tabcolsep}{4pt}
+      \begin{tabular}{lccc}
+        \toprule
+        model & CV AUC & $\Delta$ to best & worse \\
+        \midrule
+        \alert{LightGBM}     & \alert{0.6421 $\pm$ 0.0040} & --        & -- \\
+        HistGradientBoosting & 0.6400 $\pm$ 0.0032 & $-0.0020$ & 5/5 \\
+        Random forest        & 0.6348 $\pm$ 0.0041 & $-0.0072$ & 5/5 \\
+        MLP                  & 0.6295 $\pm$ 0.0047 & $-0.0125$ & 5/5 \\
+        Logistic regression  & 0.6295 $\pm$ 0.0023 & $-0.0125$ & 5/5 \\
+        Decision tree        & 0.6119 $\pm$ 0.0043 & $-0.0302$ & 5/5 \\
+        Naive Bayes          & 0.6090 $\pm$ 0.0029 & $-0.0330$ & 5/5 \\
+        Dummy (prior)        & 0.5000              & $-0.1421$ & 5/5 \\
+        \bottomrule
+      \end{tabular}
+
+      \smallskip
+      {\footnotesize $\Delta$: mean paired fold difference to LightGBM\par}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \small
+      \begin{itemize}
+        \item Ranking: boosting $>$ bagging $>$ single models
+        \item LightGBM better than HistGB in \alert{5 of 5 folds} ($-0.0020 \pm 0.0011$)
+        \item Rule: simplest model within one std of the best $\Rightarrow$ \alert{LightGBM}
+        \item Train AUC 0.699 vs.\ CV 0.642: moderate overfitting
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \vspace{3mm}
+  \begin{center}
+    \footnotesize
+    Final LightGBM: 2,000 trees, learning rate 0.0063, 31 leaves, $\ge 1{,}000$ drivers per leaf,\\
+    35\,\% of the features per tree, no class weights
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Final checks before the test set}
+  \begin{columns}[t,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Removed features, re-tested}
+        \small
+        with the tuned LightGBM, 5-fold CV\\[1mm]
+        \setlength{\tabcolsep}{4pt}
+        \begin{tabular}{@{}lcc@{}}
+          added back & $\Delta$ AUC & worse \\
+          \midrule
+          20 \feat{calc} features & $-0.0016 \pm 0.0006$ & \alert{5/5} \\
+          \feat{ps\_car\_11\_cat} & $-0.0001 \pm 0.0006$ & 3/5 \\
+        \end{tabular}
+
+        \medskip
+        Both stay removed; the tuned model starts to fit the noise of \feat{calc}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Decision threshold}
+        \small
+        \begin{itemize}
+          \item Needed only for a yes/no list, not for the ranking
+          \item Maximum F1 on \alert{out-of-fold} predictions: $t = 0.057$
+          \item 11.8\,\% flagged, precision 7.7\,\%, recall 25.0\,\%
+          \item Default $t = 0.5$ flags almost nobody
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+\section{Evaluation}
+% ===========================================================================
+
+\begin{frame}{Test set: ROC curve}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.42\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[slide, width=6.2cm, height=6.0cm, xmajorgrids,
+            xmin=0, xmax=1, ymin=0, ymax=1, xtick={0,0.2,...,1}, ytick={0,0.2,...,1},
+            ticklabel style={/pgf/number format/fixed, /pgf/number format/precision=1},
+            xlabel={false positive rate}, ylabel={true positive rate (recall)},
+            legend pos=south east]
+          \addplot[mainc, very thick] coordinates {(0,0) (0.005,0.0237) (0.01,0.0431) (0.015,0.0537)
+            (0.02,0.0666) (0.025,0.0793) (0.03,0.0917) (0.035,0.1030) (0.04,0.1152) (0.045,0.1258)
+            (0.05,0.1355) (0.075,0.1839) (0.1,0.2295) (0.125,0.2664) (0.15,0.3024) (0.175,0.3397)
+            (0.2,0.3777) (0.25,0.4411) (0.3,0.5001) (0.35,0.5483) (0.4,0.6061) (0.45,0.6495) (0.5,0.6956)
+            (0.55,0.7414) (0.6,0.7785) (0.65,0.8145) (0.7,0.8532) (0.75,0.8838) (0.8,0.9127) (0.85,0.9398)
+            (0.9,0.9629) (0.95,0.9820) (1,1)};
+          \addlegendentry{LightGBM}
+          \addplot[black!50, dashed] coordinates {(0,0) (1,1)};
+          \addlegendentry{random}
+          \addplot[only marks, mark=*, mark size=2.2pt, accentc] coordinates {(0.1121,0.2464)};
+          \addlegendentry{$t = 0.057$}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      \centering
+      \small
+      \begin{tabular}{lcc}
+        \toprule
+                                  & ROC AUC             & Gini \\
+        \midrule
+        CV estimate (03)          & 0.6421 $\pm$ 0.0040 & 0.2841 \\
+        test set (04)             & \alert{0.6436}      & \alert{0.2872} \\
+        95\,\% bootstrap interval & 0.6353 -- 0.6522    & \\
+        \bottomrule
+      \end{tabular}
+      \begin{itemize}
+        \item Test AUC within 0.4 std of the CV estimate: the estimate was \alert{reliable}
+        \item 64\,\% of all (claim, no claim) pairs ranked correctly
+        \item Steepest at low false positive rates: best separation among the riskiest drivers
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Test set: decisions at $t = 0.057$}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \centering
+      \small
+      \setlength{\tabcolsep}{4pt}
+      \begin{tabular}{lrrr}
+        \toprule
+        true \textbackslash\ predicted & flagged       & not flagged & total \\
+        \midrule
+        claim                          & \alert{1,069} & 3,270       & 4,339 \\
+        no claim                       & 12,854        & 101,850     & 114,704 \\
+        \midrule
+        total                          & 13,923        & 105,120     & 119,043 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering
+      \small
+      \setlength{\tabcolsep}{4pt}
+      \begin{tabular}{lcr}
+        \toprule
+        measure   & computation               & value \\
+        \midrule
+        precision & 1,069 / 13,923            & \alert{7.7\,\%} \\
+        recall    & 1,069 / 4,339             & \alert{24.6\,\%} \\
+        flagged   & 13,923 / 119,043          & 11.7\,\% \\
+        lift      & 7.7\,\% / 3.6\,\%         & 2.1 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \vspace{3mm}
+  \begin{itemize}
+    \item 95\,\% Wilson intervals: precision 7.3--8.1\,\%, recall 23.4--25.9\,\%
+    \item Out-of-fold in 03: 7.7\,\% and 25.0\,\%, so the threshold transfers to new data
+    \item Random selection of the same size: about 507 claims; the model finds \alert{2.1 times} as many
+    \item Weak as a yes/no rule: 92\,\% of the flagged drivers file no claim, 3 of 4 claims are missed
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Test set: cumulative gains and lift}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.45\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[slide, width=6.6cm, height=6.0cm, xmajorgrids,
+            xmin=0, xmax=100, ymin=0, ymax=100, xtick={0,20,...,100}, ytick={0,20,...,100},
+            xlabel={\% drivers, by decreasing predicted risk}, ylabel={\% of all claims found},
+            legend pos=south east]
+          \addplot[mainc, very thick] coordinates {(0,0) (0.5,2.24) (1,4.03) (1.5,5.00) (2,6.31) (2.5,7.42)
+            (3,8.76) (3.5,9.77) (4,10.81) (4.5,11.98) (5,13.00) (7.5,17.45) (10,22.03) (12.5,25.88)
+            (15,29.32) (17.5,33.10) (20,36.99) (25,43.30) (30,49.09) (35,54.30) (40,59.62) (45,64.58)
+            (50,68.89) (55,73.40) (60,77.23) (65,81.10) (70,84.93) (75,88.13) (80,90.95) (85,93.87)
+            (90,96.17) (95,98.16) (100,100)};
+          \addlegendentry{LightGBM}
+          \addplot[black!50, dashed] coordinates {(0,0) (100,100)};
+          \addlegendentry{random}
+          \addplot[black, densely dotted] coordinates {(0,0) (3.645,100) (100,100)};
+          \addlegendentry{perfect}
+          \addplot[only marks, mark=*, mark size=2pt, accentc, forget plot] coordinates {(10,22.03)};
+          \node[anchor=west, font=\scriptsize, text=accentc!85!black] at (axis cs:11,21) {22\,\%};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \centering
+      \small
+      \setlength{\tabcolsep}{5pt}
+      \begin{tabular}{lccc}
+        \toprule
+        riskiest & claim rate & \% of all claims & lift \\
+        \midrule
+        1\,\%   & 14.7\,\% & 4.0\,\%          & \alert{4.0} \\
+        10\,\%  & 8.0\,\%  & \alert{22.0\,\%} & 2.2 \\
+        30\,\%  & 6.0\,\%  & 49.1\,\%         & 1.6 \\
+        50\,\%  & 5.0\,\%  & 68.9\,\%         & 1.4 \\
+        100\,\% & 3.6\,\%  & 100\,\%          & 1.0 \\
+        \bottomrule
+      \end{tabular}
+
+      \smallskip
+      {\footnotesize lift = claim rate of the group / overall claim rate\par}
+      \begin{itemize}
+        \item Safest 50\,\%: claim rate 2.3\,\%, only 31\,\% of the claims
+        \item Use: \alert{risk classes} for the premium
+        \item Perfect ranking: all claims within the first 3.6\,\%
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Permutation importance}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[slide, xbar, bar width=6pt, bar shift=0pt, width=6.3cm, height=5.9cm,
+            ymajorgrids=false, xmajorgrids,
+            xmin=0, xmax=0.014, xtick={0,0.005,0.01}, scaled x ticks=false,
+            xticklabel style={/pgf/number format/fixed, /pgf/number format/precision=3},
+            ymin=0.4, ymax=12.6, ytick={1,...,12},
+            yticklabels={ps\_car\_09\_cat, ps\_car\_03\_cat, ps\_ind\_01, ps\_car\_01\_cat, ps\_reg\_01,
+                         ps\_reg\_03, ps\_car\_07\_cat, ps\_ind\_17\_bin, ps\_ind\_15, ps\_ind\_05\_cat,
+                         ps\_car\_13, ps\_ind\_03},
+            yticklabel style={font=\scriptsize\ttfamily},
+            xlabel={decrease of the test AUC when shuffled}]
+          \addplot[fill=mainc!45, draw=none, error bars/.cd, x dir=both, x explicit,
+                   error bar style={black!55}] coordinates {
+            (0.0020,1) +- (0.0007,0) (0.0023,2) +- (0.0003,0) (0.0026,3) +- (0.0006,0)
+            (0.0026,4) +- (0.0007,0) (0.0027,5) +- (0.0013,0) (0.0034,6) +- (0.0005,0)
+            (0.0040,7) +- (0.0005,0) (0.0042,8) +- (0.0006,0) (0.0049,9) +- (0.0011,0)};
+          \addplot[fill=mainc, draw=none, error bars/.cd, x dir=both, x explicit,
+                   error bar style={black!55}] coordinates {
+            (0.0107,10) +- (0.0005,0) (0.0114,11) +- (0.0008,0) (0.0126,12) +- (0.0009,0)};
+        \end{axis}
+      \end{tikzpicture}
+
+      {\footnotesize top 12 of 35 features, mean $\pm$ std of 5 shuffles\par}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{itemize}
+        \item Top 3: \feat{ps\_ind\_03}, \feat{ps\_car\_13}, \feat{ps\_ind\_05\_cat}
+        \item \feat{ps\_ind\_03}: weak on its own, most important in the model (U-shape)
+        \item Correlated features share importance: \feat{ps\_car\_12}, \feat{ps\_reg\_02} close to 0
+        \item \feat{ps\_car\_14} slightly negative, but kept: \alert{no decisions on the test set}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+\section{Conclusions}
+% ===========================================================================
+
+\begin{frame}{Conclusions}
+  \begin{block}{Answer to the research question}
+    \begin{itemize}
+      \item \alert{LightGBM}: test AUC 0.644 (95\,\% interval 0.635--0.652), Gini 0.287, consistent with CV
+      \item Useful as a \alert{risk ranking for pricing}: riskiest 10\,\% have 2.2 times the average claim rate,
+            the safest half 0.6 times
+      \item Not a reliable yes/no classifier: precision 7.7\,\%, recall 24.6\,\%
+    \end{itemize}
+  \end{block}
+  \begin{block}{Lessons learned}
+    \begin{itemize}
+      \item Weak, noisy features: missing values informative, \feat{calc} features noise
+      \item Boosting $>$ bagging $>$ single models
+      \item Decisions by CV only, one test evaluation: the estimate held
+    \end{itemize}
+  \end{block}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}{Limitations and future work}
+  \begin{columns}[t,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Limitations}
+        \begin{itemize}
+          \item Anonymized features: no business interpretation
+          \item Binary target: claim costs not modelled
+          \item Threshold from F1, not from error costs
+          \item Calibration not evaluated
+          \item Search limited by run time: best number of leaves (31) is the largest value tried
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Future work}
+        \begin{itemize}
+          \item XGBoost, CatBoost, ensembles; target encoding of \feat{ps\_car\_11\_cat}
+          \item Calibration; threshold from a cost matrix
+          \item CRISP-DM deployment: score new contracts, monitor AUC and drift
+          \item Ideas from the test set (dropping \feat{ps\_car\_14}) need new data
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+\begin{frame}
+  \begin{center}
+    {\Huge\color{mainc} Thank you!}
+
+    \vspace{6mm}
+    {\Large Questions?}
+  \end{center}
+\end{frame}
+
+\end{document}

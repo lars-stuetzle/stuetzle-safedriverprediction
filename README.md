@@ -22,7 +22,7 @@ with 5-fold stratified cross-validation; the test part is used once, at the end.
 | Step | Notebook | Content |
 |---|---|---|
 | 1 | `01_eda.ipynb` | Exploratory data analysis: missing values, distributions, relation to the target, correlations |
-| 2 | `02_preparation.ipynb` | Preparation pipelines for linear and tree models; every preparation choice tested by cross-validation (ablation) |
+| 2 | `02_preparation.ipynb` | Two preparation pipelines (scaled and one-hot encoded for logistic regression, Naive Bayes and MLP; integer codes for the tree models); every preparation choice tested by cross-validation (ablation) |
 | 3 | `03_models.ipynb` | Baseline and hyperparameter search for 7 model kinds; choice of the model, ablation, threshold |
 | 4 | `04_evaluation.ipynb` | One evaluation on the test set: AUC with uncertainty, decisions at the threshold, gains and lift, feature importance |
 
@@ -40,7 +40,7 @@ with 5-fold stratified cross-validation; the test part is used once, at the end.
 - **Ranking for the insurer:** the riskiest 10 % of the test drivers contain 22 % of all claims, the riskiest 1 % have a claim rate
   4 times the average (14.7 % against 3.6 %).
 - **Decisions at a threshold** (highest F1, chosen on the training set): 11.7 % of the drivers flagged, 24.6 % of the claims found,
-  precision 7.7 % against 3.4 % for a random choice of the same size.
+  precision 7.7 % against 3.6 % expected for a random choice of the same size (lift 2.1).
 - **Most important features** (permutation importance on the test set): `ps_ind_03`, `ps_car_13`, `ps_ind_05_cat`.
 - **Conclusion:** the model ranks drivers clearly better than chance and is useful for risk-based pricing,
   but the anonymized features explain only a small part of the risk, so it is not a reliable yes/no rule.
@@ -55,7 +55,9 @@ stuetzle-safedriverprediction/
 │   ├── requirements.txt
 │   ├── Notebooks/        01-04 as .ipynb and .pdf, preparation.py
 │   └── results/          decision and trained final model of 03, test results of 04
-└── doc/                  presentation (LaTeX beamer source and PDF)
+└── doc/                  presentation
+    ├── slides.tex        LaTeX beamer source (plots drawn with pgfplots)
+    └── slides.pdf        the compiled slides
 ```
 
 ## Author

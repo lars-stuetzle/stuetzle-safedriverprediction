@@ -32,9 +32,12 @@ pip install -r requirements.txt
 
 ## Data
 
-The data are not part of this repository (Kaggle rules). Download `train.csv` from the
-[competition data page](https://www.kaggle.com/competitions/porto-seguro-safe-driver-prediction/data)
-(the competition rules must be accepted first) and put it into `project/Data/`:
+The data are not part of this repository (Kaggle rules). To get them:
+
+1. Sign in to Kaggle, open the [competition data page](https://www.kaggle.com/competitions/porto-seguro-safe-driver-prediction/data)
+   and accept the competition rules.
+2. Download `train.csv` (or "Download All" and unzip the archive; only `train.csv` is needed).
+3. Put it into `project/Data/`:
 
 ```
 project/Data/train.csv     (595,212 rows, 59 columns, about 111 MB)
