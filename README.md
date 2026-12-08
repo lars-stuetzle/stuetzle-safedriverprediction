@@ -62,10 +62,6 @@ stuetzle-safedriverprediction/
 ## References
 
 - Kaggle competition and data: https://www.kaggle.com/competitions/porto-seguro-safe-driver-prediction
-- scikit-learn: Pedregosa et al., *Scikit-learn: Machine Learning in Python*, JMLR 12, 2011. https://scikit-learn.org
-- LightGBM: Ke et al., *LightGBM: A Highly Efficient Gradient Boosting Decision Tree*, NeurIPS 2017. https://lightgbm.readthedocs.io
-- Wilson score interval: E. B. Wilson, *Probable Inference, the Law of Succession, and Statistical Inference*, JASA 22, 1927.
-- Bootstrap: B. Efron, R. Tibshirani, *An Introduction to the Bootstrap*, Chapman & Hall, 1993.
 
 ## Author
 
