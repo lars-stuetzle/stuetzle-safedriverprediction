@@ -22,7 +22,7 @@ with 5-fold stratified cross-validation; the test part is used once, at the end.
 | Step | Notebook | Content |
 |---|---|---|
 | 1 | `01_eda.ipynb` | Exploratory data analysis: missing values, distributions, relation to the target, correlations |
-| 2 | `02_preparation.ipynb` | Preparation pipelines for linear and tree models; every preparation choice tested by cross-validation (ablation); PCA |
+| 2 | `02_preparation.ipynb` | Preparation pipelines for linear and tree models; every preparation choice tested by cross-validation (ablation) |
 | 3 | `03_models.ipynb` | Baseline and hyperparameter search for 7 model kinds; choice of the model, ablation, threshold |
 | 4 | `04_evaluation.ipynb` | One evaluation on the test set: AUC with uncertainty, decisions at the threshold, gains and lift, feature importance |
 
@@ -55,13 +55,9 @@ stuetzle-safedriverprediction/
 │   ├── requirements.txt
 │   ├── run_all.py        runs the four notebooks in order
 │   ├── Notebooks/        01-04 as .ipynb and .pdf, preparation.py
-│   └── results/          saved decision of 03 and test results of 04
+│   └── results/          decision and trained final model of 03, test results of 04
 └── doc/                  presentation (LaTeX beamer source and PDF)
 ```
-
-## References
-
-- Kaggle competition and data: https://www.kaggle.com/competitions/porto-seguro-safe-driver-prediction
 
 ## Author
 

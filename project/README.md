@@ -17,7 +17,7 @@ final preparation and a script that runs everything in order.
 | `Notebooks/*.pdf` | The four notebooks exported as PDF (landscape) |
 | `Notebooks/preparation.py` | Final preparation of `02_preparation.ipynb` (feature lists, recoding, preprocessors), imported by 03 and 04 |
 | `run_all.py` | Runs the four notebooks in order in fresh kernels and saves their outputs |
-| `results/` | Written by the notebooks: decision of 03 (`03_decision.json`, `03_model_comparison_cv.csv`) and test results of 04 |
+| `results/` | Written by the notebooks: decision of 03 (`03_decision.json`, `03_model_comparison_cv.csv`), the trained final model of 03 (`03_final_pipeline.joblib`) and the test results of 04 |
 | `requirements.txt` | Python packages with the tested versions |
 
 Each notebook starts with its workflow (numbered steps); the sections inside follow the same numbers.
@@ -67,10 +67,14 @@ python run_all.py            # all four notebooks
 python run_all.py 03 04      # only some of them
 ```
 
-The progress is written to `run_all.log`. A full run takes about 4.5 hours on a laptop (4 cores, 8 threads, 16 GB RAM);
-most of the time goes to the hyperparameter searches in `03_models.ipynb`.
+The progress is written to `run_all.log`. A full run takes about 7 hours on a laptop (4 cores, 8 threads, 16 GB RAM);
+most of the time (about 6 hours) goes to the hyperparameter searches in `03_models.ipynb`.
 
-**Interactively:** open the notebooks in Jupyter or VS Code from the `Notebooks` folder and run them top to bottom
+**Only the evaluation:** `results/03_final_pipeline.joblib` is the final pipeline (preparation + LightGBM) that `03_models.ipynb`
+trained on the whole training set. It is part of the repository, so `04_evaluation.ipynb` can be run on its own
+(`python run_all.py 04`, about 40 minutes) without repeating the searches of 03. It needs the package versions of `requirements.txt`.
+
+**Interactively:** open the notebooks in VS Code (or in Jupyter, after `pip install jupyterlab`) from the `Notebooks` folder and run them top to bottom
 (the paths `../Data` and `../results` are relative to that folder).
 
 All random steps use the seed 42, so the split, the folds and the results are reproducible.
