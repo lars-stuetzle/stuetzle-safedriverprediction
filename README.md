@@ -34,8 +34,7 @@ with 5-fold stratified cross-validation; the test part is used once, at the end.
 | ROC AUC | 0.6421 ± 0.0040 | **0.6436** (95 % bootstrap interval 0.6353–0.6522) |
 | Normalized Gini | 0.2841 | **0.2872** |
 
-- **Model comparison (CV AUC):** LightGBM 0.6421 > HistGradientBoosting 0.6400 > random forest 0.6348 > MLP 0.6295 = logistic regression 0.6295
-  > decision tree 0.6119 > Naive Bayes 0.6090 > dummy 0.5000. LightGBM was better than every other model in all 5 folds.
+- **Model comparison (CV AUC):** LightGBM 0.6421 > HistGradientBoosting 0.6400 > random forest 0.6348 > MLP 0.6295 = logistic regression 0.6295 > decision tree 0.6119 > Naive Bayes 0.6090 > dummy 0.5000. LightGBM was better than every other model in all 5 folds.
 - **CV vs test:** the test AUC lies within the CV estimate (+0.4 std), so the estimate was reliable.
 - **Preparation:** 35 of the 57 features are used; the 20 `calc` features look like noise and lower the AUC in all 5 folds.
 - **Ranking for the insurer:** the riskiest 10 % of the test drivers contain 22 % of all claims, the riskiest 1 % have a claim rate
