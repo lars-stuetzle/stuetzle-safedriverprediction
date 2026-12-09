@@ -56,7 +56,7 @@ stuetzle-safedriverprediction/
 │   ├── Notebooks/        01-04 as .ipynb and .pdf, preparation.py
 │   └── results/          decision and trained final model of 03, test results of 04
 └── doc/                  presentation
-    ├── slides.tex        LaTeX beamer source (plots drawn with pgfplots)
+    ├── slides.tex        LaTeX beamer source
     └── slides.pdf        the compiled slides
 ```
 
