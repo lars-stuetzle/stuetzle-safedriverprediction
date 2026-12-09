@@ -176,7 +176,7 @@
     \item Stratified 80/20 hold-out split (fixed seed), before any analysis
     \item EDA, preparation, model and threshold: training set only, always the same 5 folds
     \item Preprocessing inside a pipeline, refitted in every fold: \alert{no leakage}
-    \item Test set used \alert{once}, after the final model is saved
+    \item Test set only in 04, after the final model is saved: \alert{no decision} based on it
   \end{itemize}
 \end{frame}
 
@@ -391,7 +391,7 @@
     $\Delta$ AUC: mean $\pm$ std of the 5 paired fold differences; worse: folds with a lower AUC
   \end{center}
   \begin{itemize}
-    \item Decision rule: an effect counts if it exceeds its std and has the same sign in (almost) all folds;
+    \item Decision rule: an effect counts if it is at least as large as its std and has the same sign in (almost) all folds;
           otherwise the \alert{simpler} pipeline
   \end{itemize}
 \end{frame}
@@ -586,7 +586,7 @@
   \end{columns}
   \vspace{3mm}
   \begin{itemize}
-    \item 95\,\% Wilson intervals: precision 7.3--8.1\,\%, recall 23.4--25.9\,\%
+    \item 95\,\% Wilson intervals: precision 7.2--8.1\,\%, recall 23.4--25.9\,\%
     \item Out-of-fold in 03: 7.7\,\% and 25.0\,\%, so the threshold transfers to new data
     \item Random selection of the same size: about 507 claims; the model finds \alert{2.1 times} as many
     \item Weak as a yes/no rule: 92\,\% of the flagged drivers file no claim, 3 of 4 claims are missed
@@ -702,7 +702,7 @@
     \begin{itemize}
       \item Weak, noisy features: missing values informative, \feat{calc} features noise
       \item Boosting $>$ bagging $>$ single models
-      \item Decisions by CV only, one test evaluation: the estimate held
+      \item All decisions by CV, none on the test set: the estimate held
     \end{itemize}
   \end{block}
 \end{frame}

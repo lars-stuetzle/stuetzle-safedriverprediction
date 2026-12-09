@@ -15,7 +15,7 @@ final preparation.
 | `Notebooks/03_models.ipynb` | 3. Model search, choice of the model and the threshold (training set only) |
 | `Notebooks/04_evaluation.ipynb` | 4. Evaluation on the test set |
 | `Notebooks/*.pdf` | The four notebooks exported as PDF (landscape) |
-| `Notebooks/preparation.py` | Final preparation of `02_preparation.ipynb` (feature lists, recoding, preprocessors), imported by 03 and 04 |
+| `Notebooks/preparation.py` | Final preparation of `02_preparation.ipynb` (feature lists, recoding, preprocessors), imported by 02, 03 and 04 |
 | `results/` | Written by the notebooks: decision of 03 (`03_decision.json`, `03_model_comparison_cv.csv`), the trained final model of 03 (`03_final_pipeline.joblib`) and the test results of 04 |
 | `requirements.txt` | Python packages with the tested versions |
 
@@ -40,7 +40,7 @@ The data are not part of this repository (Kaggle rules). To get them:
 3. Put it into `project/Data/`:
 
 ```
-project/Data/train.csv     (595,212 rows, 59 columns, about 111 MB)
+project/Data/train.csv     (595,212 rows, 59 columns, about 116 MB)
 ```
 
 Only `train.csv` is used: the Kaggle `test.csv` has no target.
@@ -52,7 +52,7 @@ and run them in order, each from top to bottom: 03 saves the chosen model that 0
 The paths `../Data` and `../results` are relative to that folder.
 
 A full run takes about 7 hours on a laptop (4 cores, 8 threads, 16 GB RAM);
-about 6 hours of it go to the hyperparameter searches in `03_models.ipynb`.
+about 6 hours of it go to `03_models.ipynb`, mostly to its hyperparameter searches.
 
 **Only the evaluation:** `results/03_final_pipeline.joblib` is the final pipeline (preparation + LightGBM) that `03_models.ipynb`
 trained on the whole training set. It is part of the repository, so `04_evaluation.ipynb` can be run on its own

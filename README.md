@@ -17,14 +17,14 @@ The data are hard: 595,212 drivers, 57 anonymized features and only 3.6 % claims
 
 Only the Kaggle `train.csv` is used (the Kaggle `test.csv` has no target).
 It is split once, stratified, into 80 % training and 20 % test data. All decisions are made on the training part
-with 5-fold stratified cross-validation; the test part is used once, at the end.
+with 5-fold stratified cross-validation; the test part is only used at the end, and no decision is based on it.
 
 | Step | Notebook | Content |
 |---|---|---|
 | 1 | `01_eda.ipynb` | Exploratory data analysis: missing values, distributions, relation to the target, correlations |
 | 2 | `02_preparation.ipynb` | Two preparation pipelines (scaled and one-hot encoded for logistic regression, Naive Bayes and MLP; integer codes for the tree models); every preparation choice tested by cross-validation (ablation) |
 | 3 | `03_models.ipynb` | Baseline and hyperparameter search for 7 model kinds; choice of the model, ablation, threshold |
-| 4 | `04_evaluation.ipynb` | One evaluation on the test set: AUC with uncertainty, decisions at the threshold, gains and lift, feature importance |
+| 4 | `04_evaluation.ipynb` | Evaluation on the test set: AUC with uncertainty, decisions at the threshold, gains and lift, feature importance |
 
 ## Results
 
@@ -36,7 +36,7 @@ with 5-fold stratified cross-validation; the test part is used once, at the end.
 
 - **Model comparison (CV AUC):** LightGBM 0.6421 > HistGradientBoosting 0.6400 > random forest 0.6348 > MLP 0.6295 = logistic regression 0.6295 > decision tree 0.6119 > Naive Bayes 0.6090 > dummy 0.5000. LightGBM was better than every other model in all 5 folds.
 - **CV vs test:** the test AUC lies within the CV estimate (+0.4 std), so the estimate was reliable.
-- **Preparation:** 35 of the 57 features are used; the 20 `calc` features look like noise and lower the AUC in all 5 folds.
+- **Preparation:** 35 of the 57 features are used; the 20 `calc` features look like noise and lower the AUC of the tuned LightGBM in all 5 folds.
 - **Ranking for the insurer:** the riskiest 10 % of the test drivers contain 22 % of all claims, the riskiest 1 % have a claim rate
   4 times the average (14.7 % against 3.6 %).
 - **Decisions at a threshold** (highest F1, chosen on the training set): 11.7 % of the drivers flagged, 24.6 % of the claims found,
